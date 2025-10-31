@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🐙 OctoMind | AI Emotion Narrator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+   
+<div class="bubbles">
+  <span style="--i:11"></span>
+  <span style="--i:17"></span>
+  <span style="--i:25"></span>
+  <span style="--i:14"></span>
+  <span style="--i:20"></span>
+  <span style="--i:8"></span>
+  <span style="--i:16"></span>
+  <span style="--i:24"></span>
+  <span style="--i:30"></span>
+  <span style="--i:12"></span>
+  <span style="--i:28"></span>
+  <span style="--i:18"></span>
+  <span style="--i:9"></span>
+  <span style="--i:21"></span>
+  <span style="--i:15"></span>
+  <span style="--i:27"></span>
+  <span style="--i:10"></span>
+  <span style="--i:22"></span>
+  <span style="--i:26"></span>
+  <span style="--i:19"></span>
+</div>
+
+  <div class="ocean-bg" id="bg">
+    <div class="bubbles">
+  <span style="--i:11"></span>
+  <span style="--i:17"></span>
+  <span style="--i:25"></span>
+  <span style="--i:14"></span>
+  <span style="--i:20"></span>
+  <span style="--i:8"></span>
+  <span style="--i:16"></span>
+  <span style="--i:24"></span>
+  <span style="--i:30"></span>
+  <span style="--i:12"></span>
+  <span style="--i:28"></span>
+  <span style="--i:18"></span>
+  <span style="--i:9"></span>
+  <span style="--i:21"></span>
+  <span style="--i:15"></span>
+  <span style="--i:27"></span>
+  <span style="--i:10"></span>
+  <span style="--i:22"></span>
+  <span style="--i:26"></span>
+  <span style="--i:19"></span>
+</div>
+   
+
+    <div class="card">
+      <h1 style="align-items: center;">🐙 OctoMind</h1>
+      <p class="subtitle">Your friendly AI that understands and speaks emotions</p>
+
+      <form id="emotionForm">
+        <textarea name="text" placeholder="Type your thoughts..."></textarea>
+        <div class="controls">
+          <button type="submit">Analyze</button>
+        </div>
+      </form>
+
+      <div class="result" id="result"></div>
+      <div class="followup" id="follow"></div>
+      <div class="history" id="history">
+        <h4>Recent Emotions</h4>
+        <ul id="historyList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("emotionForm");
+    const result = document.getElementById("result");
+    const follow = document.getElementById("follow");
+    const historyList = document.getElementById("historyList");
+    const bg = document.getElementById("bg");
+
+    function speakText(text) {
+      if (!text) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      setTimeout(() => window.speechSynthesis.speak(utterance), 100);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      result.innerHTML = "Analyzing...";
+      follow.innerHTML = "";
+
+      const formData = new FormData(form);
+      const res = await fetch("/analyze", { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (data.error) {
+        result.innerHTML = "⚠️ " + data.error;
+        speakText("Something went wrong. Please try again.");
+        return;
+      }
+
+      bg.style.background = `linear-gradient(180deg, ${data.color}, #001a33)`;
+      result.innerHTML = `<div class='bubble'>${data.emoji}<br><b>${data.emotion}</b></div>`;
+      follow.innerHTML = `<p>${data.advice}</p>`;
+
+      speakText(`You seem ${data.emotion}. ${data.advice}`);
+
+      const li = document.createElement("li");
+      li.textContent = `${data.emoji} ${data.emotion}`;
+      historyList.prepend(li);
+
+      if (data.advice && data.advice.includes("quote")) {
+        follow.innerHTML = `<button id='yesBtn'>Yes 💬</button> <button id='noBtn'>No 🙅‍♀️</button>`;
+        document.getElementById("yesBtn").onclick = async () => {
+          follow.innerHTML = "✨ Finding a quote for you...";
+          const res2 = await fetch("/quote");
+          const q = await res2.json();
+          follow.innerHTML = `"${q.quote}"`;
+          speakText(q.quote);
+        };
+        document.getElementById("noBtn").onclick = () => {
+          follow.innerHTML = "Alright! Stay positive and take care 💜";
+          speakText("Alright! Stay positive and take care.");
+        };
+      }
+    });
+  </script>
+</body>
+</html>
